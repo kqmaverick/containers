@@ -1,5 +1,9 @@
 # Builds the ContainerForge-compatible image from an official linux/amd64 base.
 # Rejects PHP runtimes missing the November 19, 2026 security fixes before publish.
+<<<<<<< HEAD
+# Nextcloud 35.0.4 builds and publishes the image only; no catalog is generated.
+=======
+>>>>>>> 183d3a96a95a193eb86417be93256e45b7d96ac4
 # Nextcloud 35.0.3 also generates catalog 31.0.30 from the current 31.0.29 chart.
 # Does not push to the catalog repository or contact TrueNAS.
 
@@ -12,13 +16,14 @@ on:
         description: Nextcloud server version to build
         type: choice
         required: true
-        default: '35.0.3'
+        default: '35.0.4'
         options:
           - '32.0.15'
           - '33.0.9'
           - '34.0.4'
           - '35.0.2'
           - '35.0.3'
+          - '35.0.4'
 
 permissions:
   contents: read
@@ -78,7 +83,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$NC_REQUESTED_VERSION" in
-            32.0.15|33.0.9|34.0.4|35.0.2|35.0.3) ;;
+            32.0.15|33.0.9|34.0.4|35.0.2|35.0.3|35.0.4) ;;
             *) echo 'Unsupported Nextcloud version' >&2; exit 1 ;;
           esac
           nc_owner="${GITHUB_REPOSITORY_OWNER,,}"
