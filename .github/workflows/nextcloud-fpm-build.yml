@@ -1,9 +1,6 @@
 # Builds the ContainerForge-compatible image from an official linux/amd64 base.
 # Rejects PHP runtimes missing the November 19, 2026 security fixes before publish.
-<<<<<<< HEAD
 # Nextcloud 35.0.4 builds and publishes the image only; no catalog is generated.
-=======
->>>>>>> 183d3a96a95a193eb86417be93256e45b7d96ac4
 # Nextcloud 35.0.3 also generates catalog 31.0.30 from the current 31.0.29 chart.
 # Does not push to the catalog repository or contact TrueNAS.
 
