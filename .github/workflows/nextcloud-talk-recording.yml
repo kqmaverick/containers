@@ -1,0 +1,61 @@
+name: Build Nextcloud Talk Recording
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [master]
+    paths:
+      - 'nextcloud-talk-recording/**'
+      - '.github/workflows/nextcloud-talk-recording.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Build pinned recording image
+        run: |
+          set -eu
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nextcloud-talk-recording:0.3.1-kiosk.1"
+          docker build --platform linux/amd64 -t "$image" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.title=Nextcloud Talk Recording with Firefox kiosk fix" \
+            nextcloud-talk-recording
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Check Firefox capture at 720p and 1080p
+        run: |
+          for size in 1280x720 1920x1080; do
+            timeout 120 docker run --rm --network none --shm-size=512m \
+              -v "$PWD/nextcloud-talk-recording/probe.py:/probe.py:ro" \
+              -e DISPLAY=:88 -e HOME=/tmp --entrypoint /bin/sh "$IMAGE" -ec '
+                Xvfb :88 -screen 0 "${1}x24" -nolisten tcp &
+                sleep 1
+                python /probe.py "$1"
+              ' sh "$size"
+          done
+
+      - name: Log in to GHCR
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish tested image
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+        run: |
+          docker push "$IMAGE"
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
